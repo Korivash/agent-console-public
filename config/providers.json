@@ -1,0 +1,14 @@
+{
+  "_help": "Model switcher catalog. Provider ids must match the 'provider' field of agents in config.json (Claude Code, Codex, Gemini). Edit model ids freely; the app passes them through '{model}' in args.",
+  "providers": [
+    { "id": "Claude Code", "label": "Claude Code", "exe": "claude", "args": ["--model", "{model}"], "models": [
+      { "id": "opus", "label": "Opus" }, { "id": "sonnet", "label": "Sonnet" }, { "id": "haiku", "label": "Haiku" }, { "id": "fable", "label": "Fable" }
+    ] },
+    { "id": "Codex", "label": "Codex CLI", "exe": "codex", "args": ["--no-daemon", "--model", "{model}"], "models": [
+      { "id": "gpt-6-luna", "label": "GPT-6 Luna" }, { "id": "gpt-6-sol", "label": "GPT-6 Sol" }, { "id": "gpt-6-astra", "label": "GPT-6 Astra" }
+    ] },
+    { "id": "Gemini", "label": "Gemini CLI", "exe": "gemini", "args": ["--model", "{model}"], "models": [
+      { "id": "gemini-2.5-pro", "label": "Gemini 2.5 Pro" }, { "id": "gemini-2.5-flash", "label": "Gemini 2.5 Flash" }
+    ] }
+  ]
+}

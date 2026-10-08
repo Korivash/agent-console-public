@@ -1,0 +1,83 @@
+{
+  "_help": "Agent list for Agent Console. With an empty 'agents' array the table is read from openAgentScript (open-agent.ps1). To add an agent either add it to open-agent.ps1 or to 'extraAgents' here: { \"name\": \"Nova\", \"model\": \"sonnet\" } (optional: cwd, exe, args, crewId, color, group).",
+  "startupPrompt": "Read Your .MD Files and Start your task",
+  "permissionMode": "auto",
+  "agentsRoot": "C:\\work\\agents",
+  "openAgentScript": "C:\\work\\agents\\open-agent.ps1",
+  "claudeExe": "claude",
+  "hub": {
+    "crewTool": "C:\\work\\team-hub\\tools\\crew.mjs",
+    "crewAgents": "C:\\work\\team-hub\\crew\\agents.json",
+    "hubAgents": "C:\\work\\ops\\hub\\agents.json",
+    "refreshMs": 30000,
+    "hubStatus": "C:\\work\\ops\\hub\\status.json"
+  },
+  "agents": [],
+  "extraAgents": [
+    {
+      "name": "Korivash",
+      "model": "opus",
+      "crewId": "lead",
+      "group": "Lead",
+      "cwd": "C:/work",
+      "color": "#d97757"
+    },
+    {
+      "name": "Luna",
+      "provider": "Codex",
+      "model": "gpt-6-luna",
+      "crewId": "lead-backup",
+      "group": "Lead",
+      "cwd": "C:/work/agents/Luna",
+      "color": "#7c9cff",
+      "args": [
+        "--no-daemon",
+        "--model",
+        "gpt-6-luna",
+        "--sandbox",
+        "workspace-write",
+        "--ask-for-approval",
+        "on-request",
+        "--add-dir",
+        "C:/work/pipeline/data/turns"
+      ],
+      "startupPrompt": "Read AGENTS.md and start your shift as the standby backup lead."
+    },
+    {
+      "name": "Gemini",
+      "provider": "Gemini",
+      "model": "gemini-2.5-pro",
+      "exe": "gemini",
+      "group": "Research",
+      "cwd": "C:/work/agents/Gemini",
+      "color": "#8b7cf6"
+    }
+  ],
+  "plugins": {
+    "crewBoard": true,
+    "hubActivity": true,
+    "pipelineBrain": true,
+    "controlEndpoint": true,
+    "guardian": true
+  },
+  "control": {
+    "filePath": "C:\\work\\ops\\agent-console-control.json"
+  },
+  "controlFile": "C:\\work\\ops\\agent-console-control.json",
+  "paths": {
+    "runsRoot": "C:\\work\\team-hub-wt\\.crew-runs",
+    "loopLog": "C:\\work\\pipeline\\data\\loop.log",
+    "geminiBudget": "C:\\work\\pipeline\\data\\gemini-budget.json",
+    "codexBudget": "C:\\work\\pipeline\\data\\codex-research-budget.json",
+    "arenaResearch": "C:\\work\\pipeline\\research",
+    "shopResearch": "C:\\work\\shop\\research",
+    "turnsDir": "C:\\work\\pipeline\\data\\turns",
+    "proposals": "C:\\work\\pipeline\\data\\live\\proposals.jsonl",
+    "proposalDecisions": "C:\\work\\pipeline\\data\\live\\proposal-decisions.jsonl",
+    "teamLog": "C:\\work\\pipeline\\data\\live\\team.jsonl",
+    "fifteenMin": "C:\\work\\pipeline\\data\\live\\fifteen-min.jsonl",
+    "onyxSignal": "C:\\work\\pipeline\\data\\live\\signal.json",
+    "hubDigest": "C:\\work\\ops\\hub\\digest.jsonl",
+    "mediaLogs": "C:\\work\\ops\\media-logs"
+  }
+}

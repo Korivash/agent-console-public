@@ -1,0 +1,57 @@
+{
+  "name": "agent-console",
+  "version": "0.4.0",
+  "description": "A local desktop console for multiple AI coding agent terminals.",
+  "main": "src/main/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node test/run.js",
+    "smoke": "electron . --smoke",
+    "selftest": "electron . --selftest",
+    "dist": "npx --yes electron-builder@^26.0.12 --win nsis",
+    "portable": "npx --yes electron-builder@^26.0.12 --win portable"
+  },
+  "author": "Korivash",
+  "license": "MIT",
+  "build": {
+    "appId": "org.agentconsole.desktop",
+    "productName": "Agent Console",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**",
+      "config/example.json",
+      "config/providers.json",
+      "node_modules/**",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "node_modules/@homebridge/node-pty-prebuilt-multiarch/**"
+    ],
+    "win": {
+      "icon": "assets/app.ico",
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "devDependencies": {
+    "electron": "^39.8.10"
+  },
+  "dependencies": {
+    "@homebridge/node-pty-prebuilt-multiarch": "0.15.0-beta.3",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Korivash/agent-console.git"
+  }
+}

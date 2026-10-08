@@ -1,0 +1,11 @@
+{
+  "agents": [
+    { "name": "Claude Agent", "provider": "Claude Code", "model": "sonnet", "cwd": "C:/work/project", "color": "#d97757" },
+    { "name": "Codex Agent", "provider": "Codex", "model": "gpt-6-sol", "cwd": "C:/work/project", "color": "#6ea8fe" },
+    { "name": "Gemini Agent", "provider": "Gemini", "model": "gemini", "cwd": "C:/work/project", "color": "#72c09a" }
+  ],
+  "plugins": { "crewBoard": false, "hubActivity": false, "pipelineBrain": false, "controlEndpoint": false, "guardian": false },
+  "hub": { "crewTool": "", "crewAgents": "", "hubAgents": "", "hubStatus": "", "refreshMs": 30000 },
+  "paths": {},
+  "control": { "filePath": "" }
+}

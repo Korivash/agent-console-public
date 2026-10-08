@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self'; connect-src 'none'; font-src 'self'">
+  <title>Agent Console</title>
+  <link rel="stylesheet" href="../../node_modules/@xterm/xterm/css/xterm.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <section id="first-run" hidden aria-label="Agent setup"><div class="setup-card">
+    <div class="setup-head"><h1 id="setup-title">Set up Agent Console</h1><button type="button" id="setup-close" hidden>Close</button></div>
+    <p id="setup-intro">Add an agent to begin: a name, the project folder it works in, and the CLI it runs. Installed command line tools are detected below.</p>
+    <div id="cli-hints" aria-live="polite"></div>
+    <form id="agent-form">
+      <label>Name<input name="name" required maxlength="40" placeholder="Builder" autocomplete="off"></label>
+      <label>Folder<span class="folder-row"><input name="cwd" required placeholder="C:\work\project" autocomplete="off"><button type="button" id="setup-browse" title="Choose a folder">Browse</button></span></label>
+      <label>Provider<select name="provider"><option>Claude Code</option><option>Codex</option><option>Gemini</option></select></label>
+      <label>Model<input name="model" list="model-ids" placeholder="optional: pick or type a model id" autocomplete="off"><datalist id="model-ids"></datalist></label>
+      <label>Color<input name="color" type="color" value="#6ea8fe"></label>
+      <div class="setup-submit"><button class="primary" id="setup-add">Add agent</button><span id="setup-error" class="setup-error" role="alert"></span></div>
+    </form>
+    <div id="setup-agents"></div>
+    <p class="hint">Agent folders and terminal sessions stay on this computer. Edit <code id="setup-config-path"></code> for advanced options (exe path, extra args, startup prompt).</p>
+  </div></section>
+  <header id="topbar">
+    <button id="btn-sidebar" class="icon" aria-pressed="true" title="Hide the agent list (Ctrl+B)" aria-label="Toggle agent list"><span class="bars"></span></button>
+    <div class="brand" title="Agent Console"><span class="logo"></span><span class="brand-text">Agent Console</span></div>
+    <div class="group">
+      <button id="btn-start-all" title="Start every agent that is not running">Start all</button>
+      <button id="btn-stop-all" title="Stop every running agent except the lead (Ctrl+C twice, then kill)">Stop all</button>
+      <button id="btn-restart-all" title="Restart every running agent except the lead">Restart all</button>
+      <button id="btn-save-all" title="Ask every running terminal agent to save its state">Save all</button>
+      <input id="agent-search" type="search" placeholder="Find agent (Ctrl+K)" aria-label="Filter agents">
+      <button id="btn-shortcuts" title="Keyboard shortcuts">Keys</button>
+    </div>
+    <div class="group view-tabs" role="group" aria-label="Main view">
+      <button data-view="brain" class="active" title="Live timeline of everything the pipeline is doing">Brain</button>
+      <button data-view="terminals" title="Agent terminals and activity panes">Terminals</button>
+      <button data-view="guardian" class="tab-guardian" title="Pipeline Guardian: is every 24/7 component alive?">Guardian</button>
+      <button data-view="routing" class="tab-guardian" title="Owner requests and where the lead routed them">Routing</button>
+    </div>
+    <div class="group view-modes" id="view-modes" role="group" aria-label="View">
+      <span class="label">View</span>
+      <button data-mode="1" class="active" title="One terminal (Ctrl+Alt+1)">1</button>
+      <button data-mode="2" title="Split: 2 side by side (Ctrl+Alt+2)">2</button>
+      <button data-mode="4" title="Grid: 2 x 2 (Ctrl+Alt+4)">4</button>
+      <button data-mode="6" title="Grid: 3 x 2 (Ctrl+Alt+6)">6</button>
+      <button data-mode="9" title="Grid: 3 x 3 (Ctrl+Alt+9)">9</button>
+      <button id="btn-focus" aria-pressed="false" title="Maximize the selected pane / back to the grid (Ctrl+Shift+F)">Focus</button>
+    </div>
+    <div class="spacer"></div>
+    <div class="group">
+      <span id="summary" class="label" aria-live="polite"></span>
+      <span id="usage-strip" class="label" aria-label="Provider usage">Claude: n/a · Codex: n/a · Gemini: n/a</span>
+      <button id="btn-hub" title="Refresh crew tasks now">Refresh tasks</button>
+      <button id="btn-settings" title="Agents, auto-start, appearance">Settings</button>
+    </div>
+  </header>
+  <div id="attention" hidden aria-live="polite"></div>
+  <div id="alerts" hidden aria-live="assertive"></div>
+
+  <div id="body">
+    <aside id="sidebar" aria-label="Agents"></aside>
+    <main id="main">
+      <section id="brain" aria-label="Pipeline Brain">
+        <div class="brain-bar">
+          <div id="brain-mode" class="seg"><button data-m="timeline" class="active">Timeline</button><button data-m="conversation" title="Only the agent-to-agent chain, grouped by ticker">Conversation</button></div>
+          <input id="brain-search" type="search" placeholder="Search events, agents, tickers..." spellcheck="false" autocomplete="off">
+          <button id="brain-open-term" hidden>Open pane</button>
+          <span id="brain-status" class="label"></span>
+        </div>
+        <div id="brain-onyx" class="onyx-strip"></div>
+        <div id="brain-agent-chips" class="chips"></div>
+        <div id="brain-src-chips" class="chips"></div>
+        <div class="list-wrap"><div id="brain-list"></div><button id="brain-jump" hidden>Paused - jump to latest</button></div>
+      </section>
+      <section id="guardian" aria-label="Pipeline Guardian">
+        <div class="gbar"><div id="guardian-head" class="ghead"></div><button id="guardian-refresh" title="Probe every component now">Check now</button></div>
+        <div id="guardian-body" class="gbody"></div>
+      </section>
+      <section id="routing" aria-label="Boss routing">
+        <div class="gbar"><div id="routing-head" class="ghead"></div><button id="routing-refresh" title="Re-read the crew board">Refresh</button></div>
+        <div id="routing-body" class="gbody"></div>
+      </section>
+      <div id="panes" class="grid-1"></div>
+      <form id="sendbar" autocomplete="off">
+        <span id="send-target" class="label">Send to -</span>
+        <input id="send-input" type="text" placeholder="Type a message for the selected agent and press Enter" spellcheck="false">
+        <button type="submit" id="btn-send">Send</button>
+      </form>
+    </main>
+  </div>
+
+  <div id="parking" hidden></div>
+  <div id="toasts" aria-live="assertive"></div>
+
+  <dialog id="settings">
+    <form method="dialog">
+      <h2>Settings</h2>
+      <p class="hint">Ticked agents start when the console opens (the lead is off by default: a second lead session clashes with the main one). Saved to the app's userData folder.</p>
+      <div class="dlg-body">
+      <fieldset>
+        <legend>Agents</legend>
+        <div class="app-actions" style="margin-top:0"><button type="button" id="btn-reload-config">Reload agent config</button><span class="label">Apply config.json edits to the agent list and next start.</span></div>
+        <div class="app-actions" style="margin-top:0"><button type="button" id="btn-manage-agents">Manage agents...</button><span class="label">Add or remove agents (name, folder, provider, model, color).</span></div>
+      </fieldset>
+      <fieldset>
+        <legend>Auto-start on launch</legend>
+        <div id="autostart-list" class="checks"></div>
+        <label class="row"><input type="checkbox" id="opt-continue"> use <code>--continue</code> when auto-starting</label>
+      </fieldset>
+      <fieldset>
+        <legend>Appearance</legend>
+        <div class="presets" id="preset-list"></div>
+        <div class="app-actions"><button type="button" id="btn-theme-export">Export theme</button><button type="button" id="btn-theme-import">Import theme</button><input type="file" id="theme-file" accept="application/json,.json" hidden></div>
+        <div class="appearance">
+          <div class="var-list" id="var-list"></div>
+          <div class="picker">
+            <span id="picked-name"></span>
+            <canvas id="wheel" width="200" height="200" aria-label="Color wheel: hue around, saturation outward"></canvas>
+            <label class="label">Brightness <input type="range" id="val-slider" min="0" max="100" step="1"></label>
+            <div class="hex-row"><span class="label">Hex</span><input id="hex-input" type="text" maxlength="7" spellcheck="false" autocomplete="off"></div>
+            <div id="contrast-note"></div>
+          </div>
+        </div>
+        <div class="sliders">
+          <span>Interface font size</span><input type="range" id="opt-ui-font" min="11" max="20" step="1"><output id="out-ui-font"></output>
+          <span>Terminal font size</span><input type="range" id="opt-font" min="10" max="24" step="1"><output id="out-font"></output>
+        </div>
+        <div class="app-actions">
+          <button type="button" id="btn-reset-preset" title="Drop all color edits and go back to the selected preset">Reset to preset</button>
+          <span class="label">Colors preview live; Save keeps them.</span>
+        </div>
+      </fieldset>
+      </div>
+      <div class="actions">
+        <button value="cancel">Cancel</button>
+        <button value="save" class="primary" id="btn-save-settings">Save</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="restart-choice"><h2>Restart agents</h2><p>Save current state before restarting?</p><div class="actions"><button id="restart-cancel">Cancel</button><button id="restart-now">Restart now</button><button id="restart-save" class="primary">Save first (wait 60 seconds)</button></div></dialog>
+  <dialog id="shortcuts"><h2>Keyboard shortcuts</h2><p><kbd>Ctrl+K</kbd> Search agents</p><p><kbd>Ctrl+B</kbd> Show / hide the agent list</p><p><kbd>Ctrl+Tab</kbd> / <kbd>Ctrl+Shift+Tab</kbd> Cycle agents</p><p><kbd>Ctrl+Alt+L</kbd> Focus send box</p><p><kbd>Ctrl+Alt+1</kbd> / <kbd>2</kbd> / <kbd>4</kbd> / <kbd>6</kbd> / <kbd>9</kbd> Grid layout (1, 2, 2x2, 3x2, 3x3)</p><p><kbd>Ctrl+1</kbd> ... <kbd>Ctrl+9</kbd> Jump to pane n</p><p><kbd>Ctrl+Shift+F</kbd> Focus (maximize) the selected pane / back to the grid</p><p>Drag a pane header onto another pane to swap them; drag an agent from the list into a pane.</p><p><kbd>Ctrl+Shift+C</kbd> / <kbd>Ctrl+Shift+V</kbd> Copy / paste in a terminal (right-click also copies a selection or pastes)</p><div class="actions"><button id="shortcuts-close">Close</button></div></dialog>
+
+  <script src="../../node_modules/@xterm/xterm/lib/xterm.js"></script>
+  <script src="../shared/theme.js"></script>
+  <script src="../shared/layout.js"></script>
+  <script src="../shared/guardian.js"></script>
+  <script src="../../node_modules/@xterm/addon-fit/lib/addon-fit.js"></script>
+  <script src="appearance.js"></script>
+  <script src="brain.js"></script>
+  <script src="guardian-view.js"></script>
+  <script src="renderer.js"></script>
+  <script src="setup.js"></script>
+</body>
+</html>

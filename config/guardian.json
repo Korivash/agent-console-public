@@ -1,0 +1,18 @@
+{
+  "_help": "Pipeline Guardian components (read-only checks, zero LLM). Add a component with a type: file-age {path, staleMin, warnMin}, media-logs {dir, steps:[{name,due}]}, pm2 {apps}, sched-tasks {names, prefixes}, http {url, expect?: health-json}, crew-board {readyWaitMin, runningStaleMin}. 'restart' is only shown as a hint, never run, unless autoRestart is true. 'everySec' is the probe interval. Leave 'output' empty to keep the snapshot in memory only.",
+  "output": "",
+  "tickSec": 60,
+  "agents": { "asleepMin": 20, "wakeMessage": "Check your task.md and continue your assigned job. Report in your memory.md when done.", "autoWakeMinIntervalMin": 30 },
+  "alerts": { "emergencyFile": "", "killFile": "", "cpuLimitPct": 85, "cpuHoldMin": 5, "diskMinGb": 5, "diskPath": "C:/" },
+  "sources": { "crewStore": "", "ownerInstructions": "" },
+  "components": [
+    { "id": "worker-log", "label": "Background worker", "team": "Ops", "type": "file-age", "path": "logs/worker.log", "staleMin": 30, "warnMin": 15,
+      "restart": "pm2 restart worker" },
+    { "id": "pm2", "label": "pm2 apps", "team": "Ops", "type": "pm2", "apps": ["api", "worker", "support-bot"], "everySec": 60,
+      "restart": "pm2 restart <app>" },
+    { "id": "api-health", "label": "API health", "team": "Ops", "type": "http", "url": "http://127.0.0.1:3000/health", "expect": "health-json", "everySec": 60,
+      "restart": "pm2 restart api" },
+    { "id": "sched", "label": "Scheduled tasks", "team": "Ops", "type": "sched-tasks", "names": ["AgentConsole Nightly Report"], "prefixes": ["AgentConsole-"], "everySec": 300,
+      "restart": "schtasks /Run /TN \"<task name>\"" }
+  ]
+}

@@ -1,0 +1,11 @@
+*.log
+config/owner-profile.local.json
+dist/
+dist/
+node_modules/
+node_modules/
+out/
+profiles/*.bak*
+profiles/owner.json
+shots/
+shots/
