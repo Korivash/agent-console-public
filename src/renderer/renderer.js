@@ -14,8 +14,8 @@
   let geminiUsage = { label: 'Gemini: n/a', status: 'na' };
   // Known groups keep a fixed order; any other group name from the config/roster follows alphabetically;
   // agents without a group (generic installs) sit in one plain "Agents" list.
-  const GROUP_ORDER = ['LEAD', 'TRADING', 'ETSY', 'MEDIA', 'BUILD'];
-  const GROUP_ALIAS = { Lead: 'LEAD', Trading: 'TRADING', 'Etsy/Shop': 'ETSY', Etsy: 'ETSY', Media: 'MEDIA', Engineering: 'BUILD', Build: 'BUILD' };
+  const GROUP_ORDER = ['LEAD', 'PRODUCT', 'MEDIA', 'BUILD'];
+  const GROUP_ALIAS = { Lead: 'LEAD', Product: 'PRODUCT', Media: 'MEDIA', Engineering: 'BUILD', Build: 'BUILD' };
   const deptGroup = (a) => {
     if (a.group) return GROUP_ALIAS[a.group] || String(a.group).toUpperCase();
     const d = String(a.department || '').toUpperCase();

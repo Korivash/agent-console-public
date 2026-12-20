@@ -2,16 +2,27 @@
 // Pipeline (non-terminal) agents: grouping, provider badge, status mapping and
 // log filtering. Pure functions; file access lives in src/main/activity.js.
 
-const GROUPS = ['Lead', 'Trading', 'Etsy/Shop', 'Media', 'Engineering', 'Ops/Research'];
+// Default department -> sidebar group mapping. Installs override or extend it with the
+// `departments` config key: { "groups": { "SALES": "Sales", ... }, "fallback": "Other" }.
+const GROUPS = ['Lead', 'Product', 'Media', 'Engineering', 'Ops/Research'];
 const DEPT_GROUP = {
-  TRADING: 'Trading', ETSY: 'Etsy/Shop', SOCIAL: 'Media', CREATIVE: 'Media',
+  LEAD: 'Lead', PRODUCT: 'Product', SOCIAL: 'Media', CREATIVE: 'Media',
   ENGINEERING: 'Engineering', QUALITY: 'Engineering',
   RESEARCH: 'Ops/Research', OPERATIONS: 'Ops/Research', MANAGEMENT: 'Ops/Research',
 };
+const FALLBACK_GROUP = 'Ops/Research';
 const ACTIVE_WINDOW_MS = 5 * 60 * 1000;
 
-function groupFor(department) {
-  return DEPT_GROUP[String(department || '').toUpperCase()] || 'Ops/Research';
+/** Merge the optional `departments` config ({ groups, fallback }) over the defaults. */
+function departmentMap(departments) {
+  const d = departments && typeof departments === 'object' ? departments : {};
+  const groups = { ...DEPT_GROUP };
+  for (const [k, v] of Object.entries(d.groups || {})) if (v) groups[String(k).toUpperCase()] = String(v);
+  return { groups, fallback: d.fallback ? String(d.fallback) : FALLBACK_GROUP };
+}
+
+function groupFor(department, map = departmentMap()) {
+  return map.groups[String(department || '').toUpperCase()] || map.fallback;
 }
 
 // Agents that use Codex for non-obvious reasons (roster adapter is "manual").
@@ -41,16 +52,16 @@ function modelLabel(e) {
 }
 
 /** Roster entry -> console agent descriptor (kind: 'pipeline'). */
-function pipelineAgent(e) {
+function pipelineAgent(e, deptMap) {
   return {
     kind: 'pipeline', name: String(e.name), crewId: e.id || null, department: e.department || '',
-    group: groupFor(e.department), provider: providerFor(e), model: modelLabel(e),
+    group: groupFor(e.department, deptMap), provider: providerFor(e), model: modelLabel(e),
     adapter: e.adapter || null, title: e.title || '', runs: e.runs || '',
   };
 }
 
 /** Pipeline agents = roster minus retired minus names that already have a Claude terminal. */
-function buildPipeline(roster, terminalNames) {
+function buildPipeline(roster, terminalNames, deptMap) {
   const have = new Set(terminalNames.map((n) => n.toLowerCase()));
   const seen = new Set();
   const out = [];
@@ -59,7 +70,7 @@ function buildPipeline(roster, terminalNames) {
     const k = String(e.name).toLowerCase();
     if (have.has(k) || seen.has(k)) continue;
     seen.add(k);
-    out.push(pipelineAgent(e));
+    out.push(pipelineAgent(e, deptMap));
   }
   return out;
 }
@@ -136,15 +147,14 @@ function mapPipeline(agents, tasks, hubList, statusJson, now = Date.now()) {
   return out;
 }
 
-// Keywords used to filter the shared loop log (paths.loopLog) per agent.
-const LOOP_KEYWORDS = {
-  orion: ['Orion'], sol: ['Sol'], nimbus: ['Nimbus'], zuke: ['Zuke', '15m'], thomas: ['Thomas'],
-  iris: ['Iris', '15m'], cipher: ['Cipher'], juno: ['Juno'], scout: ['Scout'], spread: ['Spread'],
-  ticker: ['Ticker'], executor: ['Executor', 'broker'], 'risk manager': ['Risk'],
-  'astra (quant)': ['quant', 'calibration'], ace: ['Ace'],
-};
-function loopKeywords(agent) {
-  return LOOP_KEYWORDS[agent.name.toLowerCase()] || null;
+// Keywords used to filter the shared loop log (paths.loopLog) per agent come from the
+// `loopKeywords` config key: { "agentname": ["Keyword", ...] } (names matched case-insensitively).
+function loopKeywords(agent, map) {
+  if (!map || typeof map !== 'object') return null;
+  const l = agent.name.toLowerCase();
+  const k = Object.keys(map).find((n) => n.toLowerCase() === l);
+  const v = k ? map[k] : null;
+  return Array.isArray(v) && v.length ? v.map(String) : null;
 }
 
 /** Last `max` lines of `text` containing any keyword (whole-word, case-insensitive). */
@@ -156,7 +166,7 @@ function filterLines(text, keywords, max = 60) {
 }
 
 module.exports = {
-  GROUPS, ACTIVE_WINDOW_MS, groupFor, providerFor, isRetired, modelLabel, pipelineAgent, buildPipeline,
+  GROUPS, ACTIVE_WINDOW_MS, departmentMap, groupFor, providerFor, isRetired, modelLabel, pipelineAgent, buildPipeline,
   findRosterEntry, pipelineStatus, hubEntriesFor, statusEntryFor, currentTask, mapPipeline,
   loopKeywords, filterLines,
 };

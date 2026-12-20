@@ -1,15 +1,17 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { groupFor, buildPipeline, findRosterEntry } = require('./activity');
+const { departmentMap, groupFor, buildPipeline, findRosterEntry } = require('./activity');
 
 // Portable defaults contain no machine-specific paths. Integrations are opt-in.
 const DEFAULTS = {
   agentsRoot: '', openAgentScript: '', claudeExe: 'claude', permissionMode: '', startupPrompt: '',
   hub: { crewTool: '', crewAgents: '', hubAgents: '', hubStatus: '', refreshMs: 30000 },
-  paths: Object.fromEntries(['runsRoot','loopLog','geminiBudget','codexBudget','arenaResearch','shopResearch','turnsDir','proposals','proposalDecisions','teamLog','fifteenMin','onyxSignal','hubDigest','mediaLogs'].map((k) => [k, ''])),
+  paths: Object.fromEntries(['runsRoot','loopLog','geminiBudget','codexBudget','researchRoot','researchFeed','turnsDir','proposals','proposalDecisions','teamLog','fifteenMin','onyxSignal','hubDigest','mediaLogs'].map((k) => [k, ''])),
   plugins: { crewBoard: false, hubActivity: false, pipelineBrain: false, controlEndpoint: false, guardian: false },
   control: { filePath: '' }, guardianConfig: '', agents: [],
+  // Optional: department -> group map ({ groups, fallback }), per-agent loop-log keywords and research folders.
+  departments: null, loopKeywords: {}, researchDirs: {},
 };
 function parseModelTable(psText) {
   const m = /\$Models\s*=\s*@\{([\s\S]*?)\}/.exec(psText || ''); if (!m) return [];
@@ -42,8 +44,9 @@ function buildConfig(json, psText, roster) {
   const rosterList = Array.isArray(roster) ? roster : (roster && roster.agents) || [];
   // Group: explicit config group, else the roster department's group (unmatched agents fall into the roster's
   // catch-all group), else none when there is no roster at all (generic installs show one plain "Agents" list).
-  for (const a of cfg.agents) { const r = findRosterEntry(a, rosterList); a.department = r && r.department || ''; a.group = a.groupOverride || (rosterList.length ? groupFor(a.department) : ''); a.title = r && r.title || ''; }
-  cfg.pipeline = cfg.plugins.pipelineBrain ? buildPipeline(rosterList, cfg.agents.map((a) => a.name)) : [];
+  const deptMap = departmentMap(cfg.departments);
+  for (const a of cfg.agents) { const r = findRosterEntry(a, rosterList); a.department = r && r.department || ''; a.group = a.groupOverride || (rosterList.length ? groupFor(a.department, deptMap) : ''); a.title = r && r.title || ''; }
+  cfg.pipeline = cfg.plugins.pipelineBrain ? buildPipeline(rosterList, cfg.agents.map((a) => a.name), deptMap) : [];
   return cfg;
 }
 function loadConfig(configPath) {

@@ -23,7 +23,7 @@ class BrainFeed {
     this.linker = new B.ProposalLinker(); this.collapser = new B.Collapser();
     this.tails = []; this.seenTurns = new Set(); this.turnsReady = false;
     this.crewPrev = null; this.hubPrev = null; this.hubMtime = 0; this.onyxMtime = 0; this.onyx = [];
-    this.shopSeen = null; this.mediaTails = new Map(); this.salt = Date.now().toString(36);
+    this.researchSeen = null; this.mediaTails = new Map(); this.salt = Date.now().toString(36);
     this.recentLoop = null;
   }
   get paths() { return { ...this.cfg.paths, hubAgents: this.cfg.hub.hubAgents, hubStatus: this.cfg.hub.hubStatus }; }
@@ -152,10 +152,11 @@ class BrainFeed {
     for (const e of r.events) this.emit(e);
   }
 
-  // ---- shop research + media logs ----
-  scanShop() {
-    const root = this.paths.shopResearch;
-    const dirs = [root, path.join(root, 'opportunities')];
+  // ---- research feed + media logs ----
+  scanResearch() {
+    const root = this.paths.researchFeed;
+    if (!root) return;
+    const dirs = [root];
     const found = [];
     for (const d of dirs) {
       let names = [];
@@ -165,17 +166,17 @@ class BrainFeed {
         try { const f = path.join(d, n); const st = fs.statSync(f); if (st.isFile()) found.push({ f, n, mtime: st.mtimeMs, size: st.size }); } catch { /* skip */ }
       }
     }
-    const first = this.shopSeen === null;
-    if (first) this.shopSeen = new Set();
+    const first = this.researchSeen === null;
+    if (first) this.researchSeen = new Set();
     found.sort((a, b) => a.mtime - b.mtime);
     for (const x of found) {
-      if (this.shopSeen.has(x.f)) continue;
-      this.shopSeen.add(x.f);
+      if (this.researchSeen.has(x.f)) continue;
+      this.researchSeen.add(x.f);
       if (first && x !== found[found.length - 1] && x !== found[found.length - 2] && x !== found[found.length - 3]) continue; // only newest 3 as context
       let head = '';
       try { const real = this.guard(x.f); const fd = fs.openSync(real, 'r'); try { const b = Buffer.alloc(Math.min(2048, x.size)); fs.readSync(fd, b, 0, b.length, 0); head = b.toString('utf8'); } finally { fs.closeSync(fd); } } catch { /* ignore */ }
       const title = (/^#\s+(.+)$/m.exec(head) || [])[1];
-      this.emit({ t: x.mtime, src: 'shop', agent: /opportunit/i.test(x.f) ? 'Sable' : 'Shop', level: 'info', id: `shop:${x.f}`,
+      this.emit({ t: x.mtime, src: 'research', agent: 'Research', level: 'info', id: `research:${x.f}`,
         text: `new research file: ${x.n}${title ? ` - ${B.clip(title, 100)}` : ''}`, detail: head });
     }
   }
@@ -205,7 +206,7 @@ class BrainFeed {
     this.mk(p.fifteenMin, this.jsonl(B.parseDeskRow), { backfill: 32 * 1024 });
     this.mk(p.hubDigest, this.jsonl(B.parseDigest), { backfill: 12 * 1024 });
     const fast = () => { for (const s of this.tails.slice()) { try { this.pollTail(s); } catch { this.skipped++; } } };
-    const slow = () => { try { this.scanTurns(); this.pollOnyx(); this.pollHubAgents(); this.scanShop(); this.scanMedia(); } catch { this.skipped++; } };
+    const slow = () => { try { this.scanTurns(); this.pollOnyx(); this.pollHubAgents(); this.scanResearch(); this.scanMedia(); } catch { this.skipped++; } };
     fast(); slow();
     this.timers.push(setInterval(fast, FAST_MS), setInterval(slow, SLOW_MS), setInterval(() => this.flush(), FLUSH_MS));
   }

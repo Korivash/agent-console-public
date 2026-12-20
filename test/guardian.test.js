@@ -17,7 +17,7 @@ test('evalFileAge: ok / warn / bad by mtime age, missing file is bad', () => {
   const bad = G.evalFileAge(def, { exists: true, mtimeMs: NOW - 11 * MIN }, NOW);
   assert.equal(bad.status, 'bad'); assert.equal(bad.age, 11); assert.match(bad.detail, /limit 10 min/);
   assert.equal(G.evalFileAge(def, { exists: false }, NOW).status, 'bad');
-  // The Shop conveyor case: last write 2026-10-03 08:08Z, checked a day later with a 2 h limit.
+  // The Report sync case: last write 2026-10-03 08:08Z, checked a day later with a 2 h limit.
   const conveyor = G.evalFileAge({ path: 'conveyor.log', staleMin: 120 }, { exists: true, mtimeMs: Date.parse('2026-10-03T08:08:42Z') }, NOW);
   assert.equal(conveyor.status, 'bad'); assert.match(conveyor.detail, /1 d/);
   assert.equal(G.evalFileAge({ path: 'x', staleMin: 120 }, { exists: true, mtimeMs: NOW - 61 * MIN }, NOW).status, 'warn'); // default warn = half
@@ -56,16 +56,16 @@ test('evalMediaLogs: failed exit is red, missing log is red only after its due t
 });
 
 const PM2 = JSON.stringify([
-  { name: 'arena-loop', pid: 12084, pm2_env: { status: 'online', restart_time: 84, pm_uptime: NOW - 3 * 3600 * 1000 } },
+  { name: 'job-runner', pid: 12084, pm2_env: { status: 'online', restart_time: 84, pm_uptime: NOW - 3 * 3600 * 1000 } },
   { name: 'music-bot', pid: 1, pm2_env: { status: 'online', restart_time: 8, pm_uptime: NOW - MIN } },
   { name: 'support-bot', pid: 0, pm2_env: { status: 'errored', restart_time: 15 } },
 ]);
 
 test('evalPm2: offline or missing apps are red', () => {
   const list = G.parsePm2(PM2);
-  const r = G.evalPm2({ apps: ['support-bot', 'arena-loop', 'music-bot', 'status-page'] }, list, NOW);
+  const r = G.evalPm2({ apps: ['support-bot', 'job-runner', 'music-bot', 'status-page'] }, list, NOW);
   assert.equal(r.status, 'bad');
-  assert.deepEqual(r.apps.map((a) => [a.name, a.status]), [['support-bot', 'bad'], ['arena-loop', 'ok'], ['music-bot', 'ok'], ['status-page', 'bad']]);
+  assert.deepEqual(r.apps.map((a) => [a.name, a.status]), [['support-bot', 'bad'], ['job-runner', 'ok'], ['music-bot', 'ok'], ['status-page', 'bad']]);
   assert.match(r.apps[1].detail, /online for 3 h/);
   assert.equal(G.evalPm2({ apps: ['x'] }, null, NOW).status, 'unknown');
   assert.equal(G.parsePm2('not json'), null);
@@ -139,11 +139,11 @@ test('agentPaneState: asleep only with an open task and silence beyond the limit
 
 test('AutoWake allows one nudge per agent per 30 minutes', () => {
   const aw = new G.AutoWake();
-  assert.equal(aw.tryWake('Rosa', NOW), true);
-  assert.equal(aw.tryWake('Rosa', NOW + 29 * MIN), false);
-  assert.equal(aw.tryWake('Sable', NOW + 1 * MIN), true); // independent per agent
-  assert.equal(aw.tryWake('Rosa', NOW + 30 * MIN), true);
-  assert.equal(aw.lastWake('Rosa'), NOW + 30 * MIN);
+  assert.equal(aw.tryWake('Wren', NOW), true);
+  assert.equal(aw.tryWake('Wren', NOW + 29 * MIN), false);
+  assert.equal(aw.tryWake('Ivy', NOW + 1 * MIN), true); // independent per agent
+  assert.equal(aw.tryWake('Wren', NOW + 30 * MIN), true);
+  assert.equal(aw.lastWake('Wren'), NOW + 30 * MIN);
   assert.equal(aw.canWake('Nobody', NOW), true);
 });
 
@@ -179,9 +179,9 @@ test('CrashLoop: three unrequested non-zero exits in 10 min pause automatic star
 });
 
 test('buildAlerts covers emergency, KILL, CPU, disk, crash loops and red components', () => {
-  const alerts = G.buildAlerts({ emergency: { active: true, since: 's', reasons: ['limit'] }, killExists: true, cpu: 91, cpuAlarm: true, diskFreeBytes: 2 * 1024 ** 3, crashLoops: [{ name: 'Rosa', count: 3, backoffMin: 10 }], components: [{ id: 'shop-conveyor', label: 'Shop conveyor', status: 'bad' }, { id: 'ok', status: 'ok' }] });
-  assert.deepEqual(alerts.map((a) => a.key), ['emergency', 'kill', 'cpu', 'disk', 'crash:Rosa', 'components']);
-  assert.match(alerts[5].text, /Shop conveyor is down or stale/);
+  const alerts = G.buildAlerts({ emergency: { active: true, since: 's', reasons: ['limit'] }, killExists: true, cpu: 91, cpuAlarm: true, diskFreeBytes: 2 * 1024 ** 3, crashLoops: [{ name: 'Wren', count: 3, backoffMin: 10 }], components: [{ id: 'report-sync', label: 'Report sync', status: 'bad' }, { id: 'ok', status: 'ok' }] });
+  assert.deepEqual(alerts.map((a) => a.key), ['emergency', 'kill', 'cpu', 'disk', 'crash:Wren', 'components']);
+  assert.match(alerts[5].text, /Report sync is down or stale/);
   assert.deepEqual(G.buildAlerts({ emergency: { active: false }, diskFreeBytes: 50 * 1024 ** 3, components: [] }), []);
 });
 
@@ -198,18 +198,18 @@ function fixture({ testMode = false, autoWake = {}, lastOutputMin = 25, task = {
     tickSec: 60, agents: { asleepMin: 20, wakeMessage: 'Check your task.md and continue your assigned job', autoWakeMinIntervalMin: 30 },
     alerts: { emergencyFile: 'E', killFile: 'K', diskPath: 'C:/', diskMinGb: 5 },
     components: [
-      { id: 'arena-loop', label: 'Arena', team: 'Trading', type: 'file-age', path: 'loop.log', staleMin: 10, restart: 'pm2 restart arena-loop' },
-      { id: 'shop-conveyor', label: 'Shop conveyor', team: 'Etsy', type: 'file-age', path: 'conveyor.log', staleMin: 120 },
-      { id: 'pm2', type: 'pm2', apps: ['arena-loop'] },
+      { id: 'job-runner', label: 'Runner', team: 'Product', type: 'file-age', path: 'loop.log', staleMin: 10, restart: 'pm2 restart job-runner' },
+      { id: 'report-sync', label: 'Report sync', team: 'Sales', type: 'file-age', path: 'conveyor.log', staleMin: 120 },
+      { id: 'pm2', type: 'pm2', apps: ['job-runner'] },
       { id: 'sched', type: 'sched-tasks', names: ['Morning Sync'], everySec: 300 },
       { id: 'hub', type: 'http', url: 'http://hub/' },
       { id: 'crew', type: 'crew-board', readyWaitMin: 60, runningStaleMin: 60 },
     ],
   }));
   const sent = [];
-  const running = new Set(['Rosa', 'Team']);
+  const running = new Set(['Wren', 'Team']);
   const ptys = {
-    snapshot: () => ({ Rosa: { status: 'idle', lastOutputAt: new Date(NOW - lastOutputMin * MIN).toISOString(), pid: 1 }, Team: { status: 'working', lastOutputAt: new Date(NOW).toISOString(), pid: 2 }, Sable: { status: 'stopped', exitCode: 1, crashLoop: { count: 3, inLoop: true, backoffMin: 10 } } }),
+    snapshot: () => ({ Wren: { status: 'idle', lastOutputAt: new Date(NOW - lastOutputMin * MIN).toISOString(), pid: 1 }, Team: { status: 'working', lastOutputAt: new Date(NOW).toISOString(), pid: 2 }, Ivy: { status: 'stopped', exitCode: 1, crashLoop: { count: 3, inLoop: true, backoffMin: 10 } } }),
     isRunning: (n) => running.has(n), send: (n, t) => { sent.push([n, t]); return true; },
   };
   const probes = {
@@ -217,9 +217,9 @@ function fixture({ testMode = false, autoWake = {}, lastOutputMin = 25, task = {
     tailText: () => '', pm2List: async () => G.parsePm2(PM2), schedTasks: async () => G.parseSchedTasks(SCHED), httpProbe: async () => ({ status: 200, body: 'ok' }),
     diskFree: () => 40 * 1024 ** 3, readJson: () => ({ active: true, since: 'x', reasons: ['test'] }), cpus: () => [{ times: { user: 0, nice: 0, sys: 0, idle: 100, irq: 0 } }],
   };
-  const crewDocs = { tasks: async () => ({ docs: [{ id: 'T-1', state: 'RUNNING', assigned_agent: 'etsy-lead', updated_at: new Date(NOW - 90 * MIN).toISOString() }], full: true }) };
-  const hub = { last: { Rosa: { task }, Team: {}, Sable: { task: { id: 'T-2', state: 'READY' } } }, rawTasks: [] };
-  const g = new Guardian({ configFile, outputFile: path.join(dir, 'out.json'), ptys, hub, crewDocs, agents: () => [{ name: 'Team', group: 'Lead' }, { name: 'Rosa', group: 'Etsy' }, { name: 'Sable', group: 'Etsy' }], settings: () => ({ autoWake }), testMode, probes });
+  const crewDocs = { tasks: async () => ({ docs: [{ id: 'T-1', state: 'RUNNING', assigned_agent: 'sales-lead', updated_at: new Date(NOW - 90 * MIN).toISOString() }], full: true }) };
+  const hub = { last: { Wren: { task }, Team: {}, Ivy: { task: { id: 'T-2', state: 'READY' } } }, rawTasks: [] };
+  const g = new Guardian({ configFile, outputFile: path.join(dir, 'out.json'), ptys, hub, crewDocs, agents: () => [{ name: 'Team', group: 'Lead' }, { name: 'Wren', group: 'Sales' }, { name: 'Ivy', group: 'Sales' }], settings: () => ({ autoWake }), testMode, probes });
   return { g, dir, sent, probes };
 }
 
@@ -227,22 +227,22 @@ test('Guardian.tick evaluates every component, flags the sleeping agent and writ
   const f = fixture();
   const snap = await f.g.tick(NOW);
   const by = Object.fromEntries(snap.components.map((c) => [c.id, c]));
-  assert.equal(by['arena-loop'].status, 'ok');
-  assert.equal(by['shop-conveyor'].status, 'bad');
-  assert.equal(by['shop-conveyor'].restart, '');
-  assert.equal(by['arena-loop'].restart, 'pm2 restart arena-loop');
+  assert.equal(by['job-runner'].status, 'ok');
+  assert.equal(by['report-sync'].status, 'bad');
+  assert.equal(by['report-sync'].restart, '');
+  assert.equal(by['job-runner'].restart, 'pm2 restart job-runner');
   assert.equal(by.pm2.status, 'ok');
   assert.equal(by.sched.status, 'ok');
   assert.equal(by.hub.status, 'ok');
   assert.equal(by.crew.status, 'bad');
   assert.equal(snap.overall, 'bad');
   const agents = Object.fromEntries(snap.agents.map((a) => [a.name, a]));
-  assert.equal(agents.Rosa.state, 'asleep');
+  assert.equal(agents.Wren.state, 'asleep');
   assert.equal(agents.Team.state, 'working');
   assert.equal(agents.Team.lead, true);
-  assert.equal(agents.Sable.state, 'crash-loop');
-  assert.equal(agents.Sable.canWake, false);
-  assert.deepEqual(snap.alerts.map((a) => a.key), ['emergency', 'kill', 'crash:Sable', 'components']);
+  assert.equal(agents.Ivy.state, 'crash-loop');
+  assert.equal(agents.Ivy.canWake, false);
+  assert.deepEqual(snap.alerts.map((a) => a.key), ['emergency', 'kill', 'crash:Ivy', 'components']);
   const written = JSON.parse(fs.readFileSync(path.join(f.dir, 'out.json'), 'utf8'));
   assert.equal(written.at, new Date(NOW).toISOString());
   assert.equal(written.components.length, 6);
@@ -262,9 +262,9 @@ test('Guardian: per-component intervals skip fresh probes, and failing probes ne
 });
 
 test('Guardian auto-wake: opt-in, only asleep agents, at most once per 30 minutes; manual Wake works any time', async () => {
-  const f = fixture({ autoWake: { Rosa: true, Team: true, Sable: true } });
+  const f = fixture({ autoWake: { Wren: true, Team: true, Ivy: true } });
   await f.g.tick(NOW);
-  assert.deepEqual(f.sent, [['Rosa', 'Check your task.md and continue your assigned job']]); // Team is working, Sable not running
+  assert.deepEqual(f.sent, [['Wren', 'Check your task.md and continue your assigned job']]); // Team is working, Ivy not running
   await f.g.tick(NOW + 10 * MIN);
   await f.g.tick(NOW + 29 * MIN);
   assert.equal(f.sent.length, 1); // rate limited
@@ -272,13 +272,13 @@ test('Guardian auto-wake: opt-in, only asleep agents, at most once per 30 minute
   assert.equal(f.sent.length, 2);
   assert.equal(f.g.snapshot.wakes.filter((w) => w.reason === 'auto').length, 2);
   assert.deepEqual(f.g.wake('Team', { now: NOW + 32 * MIN }), { ok: true });
-  assert.deepEqual(f.g.wake('Sable', { now: NOW + 32 * MIN }), { ok: false, error: 'Sable is not running' });
+  assert.deepEqual(f.g.wake('Ivy', { now: NOW + 32 * MIN }), { ok: false, error: 'Ivy is not running' });
   assert.equal(f.sent.length, 3);
   fs.rmSync(f.dir, { recursive: true, force: true });
 });
 
 test('Guardian in test mode (hidden screenshot/selftest runs) never auto-wakes', async () => {
-  const f = fixture({ autoWake: { Rosa: true }, testMode: true });
+  const f = fixture({ autoWake: { Wren: true }, testMode: true });
   await f.g.tick(NOW);
   assert.deepEqual(f.sent, []);
   assert.equal(f.g.snapshot.testMode, true);

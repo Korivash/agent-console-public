@@ -4,10 +4,10 @@ const assert = require('node:assert/strict');
 const L = require('../src/shared/layout');
 
 test('normalizeSplit accepts legacy { mode, agents[4] } and fills to 9 panes', () => {
-  const s = L.normalizeSplit({ mode: 4, agents: ['Sol', 'Korivash', 'Zuke', 'Thomas'] });
+  const s = L.normalizeSplit({ mode: 4, agents: ['Sol', 'Korivash', 'Pax', 'Thomas'] });
   assert.equal(s.mode, 4);
   assert.equal(s.agents.length, 9);
-  assert.deepEqual(s.agents.slice(0, 5), ['Sol', 'Korivash', 'Zuke', 'Thomas', null]);
+  assert.deepEqual(s.agents.slice(0, 5), ['Sol', 'Korivash', 'Pax', 'Thomas', null]);
   assert.equal(s.focus, false);
   assert.deepEqual(L.normalizeSplit(null), { mode: 1, agents: new Array(9).fill(null), focus: false });
   assert.equal(L.normalizeSplit({ mode: 3 }).mode, 1); // unknown mode falls back to one pane

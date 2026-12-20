@@ -63,14 +63,17 @@
   "control": {
     "filePath": "C:\\work\\ops\\agent-console-control.json"
   },
+  "departments": { "groups": { "LEAD": "Lead", "RESEARCH": "Research" }, "fallback": "Research" },
+  "loopKeywords": { "Gemini": ["Gemini", "research"] },
+  "researchDirs": { "Gemini": ["C:\\work\\pipeline\\research"] },
   "controlFile": "C:\\work\\ops\\agent-console-control.json",
   "paths": {
     "runsRoot": "C:\\work\\team-hub-wt\\.crew-runs",
     "loopLog": "C:\\work\\pipeline\\data\\loop.log",
     "geminiBudget": "C:\\work\\pipeline\\data\\gemini-budget.json",
     "codexBudget": "C:\\work\\pipeline\\data\\codex-research-budget.json",
-    "arenaResearch": "C:\\work\\pipeline\\research",
-    "shopResearch": "C:\\work\\shop\\research",
+    "researchRoot": "C:\\work\\pipeline\\research",
+    "researchFeed": "C:\\work\\research\\notes",
     "turnsDir": "C:\\work\\pipeline\\data\\turns",
     "proposals": "C:\\work\\pipeline\\data\\live\\proposals.jsonl",
     "proposalDecisions": "C:\\work\\pipeline\\data\\live\\proposal-decisions.jsonl",

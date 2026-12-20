@@ -9,28 +9,29 @@ const { buildConfig, DEFAULTS } = require('../src/shared/config');
 const { buildAllowlist, isAllowed } = require('../src/shared/paths');
 const { ActivityReader } = require('../src/main/activity');
 
-const PS = "$Models = @{\n 'Zuke' = 'sonnet'\n 'Builder' = 'sonnet'\n 'Iris' = 'sonnet'\n}\n";
+const PS = "$Models = @{\n 'Pax' = 'sonnet'\n 'Builder' = 'sonnet'\n 'Iris' = 'sonnet'\n}\n";
 const ROSTER = { agents: [
-  { id: 'lead-trader', name: 'Zuke', department: 'TRADING', adapter: 'codex-turn', model: 'codex-default' },
+  { id: 'lead-product', name: 'Pax', department: 'PRODUCT', adapter: 'codex-turn', model: 'codex-default' },
   { id: 'researcher', name: 'Iris', department: 'RESEARCH', adapter: 'gemini-research', model: 'gemini' },
   { id: 'builder', name: 'Astra', department: 'ENGINEERING', adapter: 'codex-worktree', model: 'codex-default' },
-  { id: 'etsy-research', name: 'Sable', department: 'ETSY', adapter: 'gemini-cli', model: 'gemini' },
-  { id: 'etsy-lead', name: 'Rosa', department: 'ETSY', adapter: 'claude-task', model: 'claude-sonnet' },
+  { id: 'sales-research', name: 'Ivy', department: 'SALES', adapter: 'gemini-cli', model: 'gemini' },
+  { id: 'sales-lead', name: 'Wren', department: 'SALES', adapter: 'claude-task', model: 'claude-sonnet' },
   { id: 'qa', name: 'QA', department: 'QUALITY', adapter: 'script', model: null },
   { id: 'luna', name: 'Luna', department: 'CREATIVE', adapter: 'manual', model: null },
-  { id: 'old', name: 'Gone', department: 'ETSY', adapter: 'script', retired: true },
-  { id: 'old2', name: 'Gone2', department: 'ETSY', status: 'retired' },
+  { id: 'old', name: 'Gone', department: 'SALES', adapter: 'script', retired: true },
+  { id: 'old2', name: 'Gone2', department: 'SALES', status: 'retired' },
 ] };
+const DEPTS = { groups: { SALES: 'Sales' } };
 
 test('config merges the Claude terminal list and the pipeline roster', () => {
-  const cfg = buildConfig({ plugins: { pipelineBrain: true } }, PS, ROSTER);
-  assert.deepEqual(cfg.agents.map((a) => a.name), ['Zuke', 'Builder', 'Iris']);
+  const cfg = buildConfig({ plugins: { pipelineBrain: true }, departments: DEPTS }, PS, ROSTER);
+  assert.deepEqual(cfg.agents.map((a) => a.name), ['Pax', 'Builder', 'Iris']);
   // terminal agents matched by name keep a terminal and get roster department/group
-  const zuke = cfg.agents.find((a) => a.name === 'Zuke');
-  assert.equal(zuke.kind, 'terminal'); assert.equal(zuke.group, 'Trading'); assert.equal(zuke.provider, 'Claude Code');
+  const pax = cfg.agents.find((a) => a.name === 'Pax');
+  assert.equal(pax.kind, 'terminal'); assert.equal(pax.group, 'Product'); assert.equal(pax.provider, 'Claude Code');
   assert.equal(cfg.agents.find((a) => a.name === 'Builder').group, 'Ops/Research');
   // pipeline = roster minus terminal names minus retired
-  assert.deepEqual(cfg.pipeline.map((a) => a.name), ['Astra', 'Sable', 'Rosa', 'QA', 'Luna']);
+  assert.deepEqual(cfg.pipeline.map((a) => a.name), ['Astra', 'Ivy', 'Wren', 'QA', 'Luna']);
   assert.ok(cfg.pipeline.every((a) => a.kind === 'pipeline'));
   assert.equal(cfg.paths.loopLog, DEFAULTS.paths.loopLog);
   // roster as a bare array or missing file both work
@@ -39,13 +40,16 @@ test('config merges the Claude terminal list and the pipeline roster', () => {
 });
 
 test('provider badge, model and group per adapter', () => {
-  const by = Object.fromEntries(buildConfig({ plugins: { pipelineBrain: true } }, PS, ROSTER).pipeline.map((a) => [a.name, a]));
+  const by = Object.fromEntries(buildConfig({ plugins: { pipelineBrain: true }, departments: DEPTS }, PS, ROSTER).pipeline.map((a) => [a.name, a]));
   assert.equal(by.Astra.provider, 'Codex'); assert.equal(by.Astra.model, 'codex-default'); assert.equal(by.Astra.group, 'Engineering');
-  assert.equal(by.Sable.provider, 'Gemini'); assert.equal(by.Sable.group, 'Etsy/Shop');
-  assert.equal(by.Rosa.provider, 'Claude'); assert.equal(by.Rosa.model, 'sonnet');
+  assert.equal(by.Ivy.provider, 'Gemini'); assert.equal(by.Ivy.group, 'Sales');
+  assert.equal(by.Wren.provider, 'Claude'); assert.equal(by.Wren.model, 'sonnet');
   assert.equal(by.QA.provider, 'Code'); assert.equal(by.QA.model, 'code'); assert.equal(by.QA.group, 'Engineering');
   assert.equal(by.Luna.provider, 'Codex·Luna'); assert.equal(by.Luna.group, 'Media');
-  assert.equal(A.groupFor('SOCIAL'), 'Media'); assert.equal(A.groupFor('TRADING'), 'Trading');
+  assert.equal(A.groupFor('SOCIAL'), 'Media'); assert.equal(A.groupFor('PRODUCT'), 'Product');
+  assert.equal(A.groupFor('SALES'), 'Ops/Research'); // not in the defaults
+  const custom = A.departmentMap({ groups: { sales: 'Sales' }, fallback: 'Other' });
+  assert.equal(A.groupFor('SALES', custom), 'Sales'); assert.equal(A.groupFor('???', custom), 'Other'); assert.equal(A.groupFor('SOCIAL', custom), 'Media');
   assert.equal(A.groupFor('MANAGEMENT'), 'Ops/Research'); assert.equal(A.groupFor('???'), 'Ops/Research');
 });
 
@@ -73,34 +77,35 @@ test('mapPipeline ties tasks, hub activity and status.json to roster ids', () =>
   const tasks = [
     { id: 'T-2', state: 'RUNNING', priority: 0, assigned_agent: 'builder', project: 'hub', title: 'x' },
     { id: 'T-1', state: 'COMPLETED', priority: 1, assigned_agent: 'builder', project: 'hub', title: 'old' },
-    { id: 'T-3', state: 'BLOCKED', priority: 1, assigned_agent: 'etsy-research', project: 'shop', title: 'y' },
+    { id: 'T-3', state: 'BLOCKED', priority: 1, assigned_agent: 'sales-research', project: 'site', title: 'y' },
   ];
-  const hub = [{ name: 'Rosa', state: 'working', at: iso(60000), activity: 'listing' }];
+  const hub = [{ name: 'Wren', state: 'working', at: iso(60000), activity: 'drafting' }];
   const m = A.mapPipeline(agents, tasks, hub, { qa: { status: 'working', updated_at: iso(1000) } }, NOW);
   assert.equal(m.Astra.pstatus, 'running'); assert.equal(m.Astra.task.id, 'T-2'); assert.equal(m.Astra.taskCount, 2);
-  assert.equal(m.Sable.pstatus, 'blocked');
-  assert.equal(m.Rosa.pstatus, 'running'); assert.equal(m.Rosa.activity.activity, 'listing');
+  assert.equal(m.Ivy.pstatus, 'blocked');
+  assert.equal(m.Wren.pstatus, 'running'); assert.equal(m.Wren.activity.activity, 'drafting');
   assert.equal(m.QA.pstatus, 'running');
   assert.equal(m.Luna.pstatus, 'idle');
 });
 
 test('loop.log filtering by agent keyword', () => {
-  const log = ['t Orion MKBTC rejected', 't Sol scan ok', 't Solution maybe', 't Zuke 15m window opened', 't Nimbus obs'].join('\n');
-  assert.deepEqual(A.filterLines(log, ['Orion']), ['t Orion MKBTC rejected']);
+  const log = ['t Orion build rejected', 't Sol scan ok', 't Solution maybe', 't Pax nightly job opened', 't Nimbus obs'].join('\n');
+  assert.deepEqual(A.filterLines(log, ['Orion']), ['t Orion build rejected']);
   assert.deepEqual(A.filterLines(log, ['Sol']), ['t Sol scan ok']); // whole word only
-  assert.deepEqual(A.filterLines(log, A.loopKeywords({ name: 'Zuke' })), ['t Zuke 15m window opened']);
+  assert.deepEqual(A.filterLines(log, A.loopKeywords({ name: 'Pax' }, { pax: ['Pax', 'nightly'] })), ['t Pax nightly job opened']);
   assert.deepEqual(A.filterLines(log, ['Orion', 'Nimbus'], 1), ['t Nimbus obs']);
-  assert.equal(A.loopKeywords({ name: 'Rosa' }), null);
+  assert.equal(A.loopKeywords({ name: 'Wren' }, { pax: ['Pax'] }), null);
+  assert.equal(A.loopKeywords({ name: 'Pax' }), null); // nothing configured
 });
 
 test('path allowlist: exact files and roots only, no traversal', () => {
-  const p = { ...DEFAULTS.paths, runsRoot: 'C:\\data\\runs', loopLog: 'C:\\data\\loop.log', shopResearch: 'C:\\data\\research', arenaResearch: 'C:\\data\\arena', hubAgents: 'C:\\integration\\agents.json', hubStatus: 'C:\\integration\\status.json' };
+  const p = { ...DEFAULTS.paths, runsRoot: 'C:\\data\\runs', loopLog: 'C:\\data\\loop.log', researchFeed: 'C:\\data\\research', researchRoot: 'C:\\data\\pipeline', hubAgents: 'C:\\integration\\agents.json', hubStatus: 'C:\\integration\\status.json' };
   const al = buildAllowlist(p);
   assert.ok(isAllowed('C:\\integration\\agents.json', al));
   assert.ok(isAllowed('c:/integration/STATUS.json', al));
   assert.ok(isAllowed(p.loopLog, al));
   assert.ok(isAllowed(path.join(p.runsRoot, 'T-1', '1', 'out.md'), al));
-  assert.ok(isAllowed(path.join(p.shopResearch, 'opportunities', 'a.md'), al));
+  assert.ok(isAllowed(path.join(p.researchFeed, 'notes', 'a.md'), al));
   assert.ok(!isAllowed('C:\\integration\\emergency.json', al));
   assert.ok(!isAllowed('C:\\private\\credentials.txt', al));
   assert.ok(!isAllowed(p.runsRoot + '-evil\\x', al)); // sibling with same prefix

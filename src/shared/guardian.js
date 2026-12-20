@@ -247,7 +247,7 @@ class CrashLoop {
 function buildAlerts({ emergency, killExists, cpu, cpuAlarm, diskFreeBytes, diskMinBytes = 5 * 1024 ** 3, crashLoops = [], components = [] } = {}) {
   const out = [];
   if (emergency && emergency.active) out.push({ level: 'bad', key: 'emergency', text: `EMERGENCY mode is active since ${emergency.since || '?'}: ${(emergency.reasons || []).join('; ') || 'no reason recorded'} (alerts.emergencyFile)` });
-  if (killExists) out.push({ level: 'bad', key: 'kill', text: 'Trading KILL switch is set (alerts.killFile): arena-loop will not trade.' });
+  if (killExists) out.push({ level: 'bad', key: 'kill', text: 'Kill switch file is set (alerts.killFile): automated jobs that honor it are paused.' });
   if (cpuAlarm) out.push({ level: 'warn', key: 'cpu', text: `CPU above 85% for 5 minutes (now ${cpu}%): the owner's RDP session suffers; pause heavy jobs.` });
   if (Number.isFinite(diskFreeBytes) && diskFreeBytes < diskMinBytes) out.push({ level: 'warn', key: 'disk', text: `Low disk: ${(diskFreeBytes / 1024 ** 3).toFixed(1)} GB free on the system drive.` });
   for (const c of crashLoops) out.push({ level: 'bad', key: `crash:${c.name}`, text: `${c.name} is crash-looping (${c.count} exits); automatic restarts paused ${c.backoffMin} min. Check its folder and CLI.` });

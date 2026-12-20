@@ -196,6 +196,9 @@ Your settings live in `%APPDATA%/agent-console/config.json`. [`config/example.js
 | `control.filePath` | Where the control endpoint writes its `{ port, token }` file (default `%APPDATA%/agent-console/control.json`). |
 | `guardianConfig` | Path to a different Guardian file (default `config/guardian.json`). |
 | `hub`, `paths` | File paths for the optional integrations below. Leave empty if you don't use them. |
+| `departments` | Optional map from roster department to sidebar group: `{ "groups": { "SALES": "Sales" }, "fallback": "Other" }`. Defaults: Lead, Product, Media, Engineering, Ops/Research. |
+| `loopKeywords` | Optional per-agent keywords used to filter `paths.loopLog`: `{ "AgentName": ["Keyword"] }`. |
+| `researchDirs` | Optional per-agent research folders (must sit under `paths.researchRoot` or `paths.researchFeed`): `{ "AgentName": ["C:/path"] }`. |
 
 ### Models
 

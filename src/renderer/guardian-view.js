@@ -87,7 +87,7 @@
     const r = S.routing; const head = $('#routing-head', root); const body = $('#routing-body', root);
     if (!r) { head.innerHTML = '<span class="label">Loading the crew board...</span>'; return; }
     const c = r.counts || {};
-    head.innerHTML = `<b>Owner requests</b> <span class="label">${esc(c.open || 0)} open tasks · ${esc(c.instructions || 0)} trading instructions · ${esc(c.forwards || 0)} forwarded this session</span>
+    head.innerHTML = `<b>Owner requests</b> <span class="label">${esc(c.open || 0)} open tasks · ${esc(c.instructions || 0)} standing instructions · ${esc(c.forwards || 0)} forwarded this session</span>
       ${r.full ? '' : '<span class="gtag warn">crew store not configured: showing every open task without ages</span>'}${r.error ? `<span class="gtag bad">${esc(r.error)}</span>` : ''}
       <span class="spacer"></span><span class="label">refreshed ${esc(r.at ? ageText(GuardianShared.ageMin(Date.parse(r.at), Date.now())) : '')}</span>`;
     const rows = (r.rows || []).map((x) => `<tr class="rk-${esc(x.kind)} ${x.open ? 'open' : 'closed'}">
@@ -99,7 +99,7 @@
         <td class="st ${esc(x.state)}">${esc(x.state)}</td>
       </tr>`).join('');
     body.innerHTML = `<table class="gtable routing"><thead><tr><th>Age</th><th>Via</th><th>Id</th><th>What the owner asked</th><th>Routed to</th><th>State</th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="label">Nothing routed yet.</td></tr>'}</tbody></table>
-      <p class="label">Sources: crew tasks with requested_by = owner (closed ones for 48 h), the owner-instructions file (sources.ownerInstructions), and lines sent with "Send to agent" from the lead pane. Korivash (lead) creates and assigns the crew tasks.</p>`;
+      <p class="label">Sources: crew tasks with requested_by = owner (closed ones for 48 h), the owner-instructions file (sources.ownerInstructions), and lines sent with "Send to agent" from the lead pane. The lead agent creates and assigns the crew tasks.</p>`;
   }
 
   function show(view) {

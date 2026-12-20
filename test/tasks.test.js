@@ -6,17 +6,17 @@ const { parseCrewList, crewIdToName, crewIdsForAgent, pickTask, hubActivityFor, 
 const LIST = `
 T-20261002-128  VERIFYING P0 builder        hub      24/7 without a lead session: hourly headless oversight
 T-20261002-120  READY     P0 builder-2      social   Media: daily posting is blocked since 9/30
-T-20261002-129  READY     P1 builder        hub      Etsy write access: edit titles/tags (API)
-T-20261002-127  RUNNING   P1 builder        hub      Etsy: show 1-5 in stock instead of 999
-T-20261002-130  QUEUED    P1 etsy-lead      shop     Rosa: marketing wave 1
-T-20261002-126  READY     P1 etsy-research  shop     Sable: how to get the shop seen
+T-20261002-129  READY     P1 builder        hub      Docs site: edit titles/tags (API)
+T-20261002-127  RUNNING   P1 builder        hub      Docs: show 5 items per page instead of 999
+T-20261002-130  QUEUED    P1 sales-lead     site     Wren: newsletter draft 1
+T-20261002-126  READY     P1 sales-research site     Ivy: how to get the docs seen
 T-20261002-999  READY     P2 -              hub      unassigned task
 garbage line that does not match
 `;
 
 const CREW = { agents: [
-  { id: 'builder', name: 'Astra' }, { id: 'builder-2', name: 'Nova' }, { id: 'etsy-lead', name: 'Rosa' },
-  { id: 'etsy-research', name: 'Sable' }, { id: 'code-reviewer', name: 'Reviewer' }, { id: 'lead-trader', name: 'Zuke' },
+  { id: 'builder', name: 'Astra' }, { id: 'builder-2', name: 'Nova' }, { id: 'sales-lead', name: 'Wren' },
+  { id: 'sales-research', name: 'Ivy' }, { id: 'code-reviewer', name: 'Reviewer' }, { id: 'lead-product', name: 'Pax' },
 ] };
 
 test('parseCrewList parses id/state/priority/agent/project/title and skips junk', () => {
@@ -28,10 +28,10 @@ test('parseCrewList parses id/state/priority/agent/project/title and skips junk'
 
 test('crewIdsForAgent matches by name, by id-equals-name, and by explicit crewId', () => {
   const map = crewIdToName(CREW);
-  assert.deepEqual(crewIdsForAgent({ name: 'Rosa' }, map), ['etsy-lead']);
+  assert.deepEqual(crewIdsForAgent({ name: 'Wren' }, map), ['sales-lead']);
   assert.deepEqual(crewIdsForAgent({ name: 'Builder' }, map), ['builder']);       // folder "Builder" -> crew id "builder"
   assert.deepEqual(crewIdsForAgent({ name: 'Reviewer' }, map), ['code-reviewer']);
-  assert.deepEqual(crewIdsForAgent({ name: 'Zuke', crewId: 'lead-trader' }, map), ['lead-trader']);
+  assert.deepEqual(crewIdsForAgent({ name: 'Pax', crewId: 'lead-product' }, map), ['lead-product']);
   assert.deepEqual(crewIdsForAgent({ name: 'Nimbus' }, map), ['nimbus']);         // unknown: fall back to lowercased name
 });
 
@@ -40,7 +40,7 @@ test('pickTask prefers RUNNING over READY, then lower priority number', () => {
   const t = pickTask(tasks, ['builder']);
   assert.equal(t.id, 'T-20261002-127');                         // RUNNING beats READY and VERIFYING is not shown
   assert.equal(pickTask(tasks, ['builder-2']).id, 'T-20261002-120');
-  assert.equal(pickTask(tasks, ['etsy-lead']), null);           // QUEUED is not shown
+  assert.equal(pickTask(tasks, ['sales-lead']), null);           // QUEUED is not shown
   assert.equal(pickTask(tasks, ['nope']), null);
 });
 
@@ -58,10 +58,10 @@ test('hubActivityFor returns the latest fresh non-done entry for that name', () 
 });
 
 test('mapTasks builds one entry per console agent', () => {
-  const agents = [{ name: 'Builder' }, { name: 'Rosa' }, { name: 'Sable' }];
+  const agents = [{ name: 'Builder' }, { name: 'Wren' }, { name: 'Ivy' }];
   const out = mapTasks(agents, LIST, CREW, []);
-  assert.equal(out.Builder.task.title, 'Etsy: show 1-5 in stock instead of 999');
-  assert.equal(out.Rosa.task, null);
-  assert.equal(out.Sable.task.state, 'READY');
-  assert.equal(out.Rosa.activity, null);
+  assert.equal(out.Builder.task.title, 'Docs: show 5 items per page instead of 999');
+  assert.equal(out.Wren.task, null);
+  assert.equal(out.Ivy.task.state, 'READY');
+  assert.equal(out.Wren.activity, null);
 });

@@ -9,9 +9,9 @@ const { readGeminiUsage } = require('../src/shared/usage');
 const { watchConfig } = require('../src/main/config-watch');
 
 test('save all sends the exact line only to running terminal agents, including leads', () => {
-  const sent = []; const running = new Set(['Korivash', 'Rosa', 'Gemini']);
-  const agents = [{ name: 'Korivash' }, { name: 'Rosa' }, { name: 'Idle' }, { name: 'Iris', kind: 'pipeline' }, { name: 'Gemini' }];
-  assert.deepEqual(saveRunningAgents(agents, { isRunning: (n) => running.has(n), send: (n, line) => { sent.push([n, line]); return true; } }), ['Korivash', 'Rosa', 'Gemini']);
+  const sent = []; const running = new Set(['Korivash', 'Wren', 'Gemini']);
+  const agents = [{ name: 'Korivash' }, { name: 'Wren' }, { name: 'Idle' }, { name: 'Iris', kind: 'pipeline' }, { name: 'Gemini' }];
+  assert.deepEqual(saveRunningAgents(agents, { isRunning: (n) => running.has(n), send: (n, line) => { sent.push([n, line]); return true; } }), ['Korivash', 'Wren', 'Gemini']);
   assert.ok(sent.every(([, line]) => line === SAVE_LINE));
 });
 
