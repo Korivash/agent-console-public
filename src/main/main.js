@@ -309,7 +309,7 @@ handle('routing:snapshot', async () => {
   let crewAgents = hub && hub.lastCrewAgents;
   if (!crewAgents && cfg.hub.crewAgents) { try { crewAgents = JSON.parse(fs.readFileSync(cfg.hub.crewAgents, 'utf8')); } catch { /* optional */ } }
   const idToName = crewIdToName(crewAgents);
-  return { ...buildRoutingRows({ tasks: docs.docs || [], instructions, forwards, idToName }), error: docs.error || null, at: new Date().toISOString() };
+  return { ...buildRoutingRows({ tasks: docs.docs || [], instructions, forwards, idToName, instructionsTarget: srcs.instructionsTarget || 'instructions' }), error: docs.error || null, at: new Date().toISOString() };
 });
 handle('routing:forward', (_e, name, text) => {
   const to = String(name || ''); const line = String(text || '').replace(/[\x00-\x1f\x7f]+/g, ' ').trim(); // one plain line: no Enter/ESC/Ctrl-C into the agent

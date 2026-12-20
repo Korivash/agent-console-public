@@ -8,7 +8,7 @@ function norm(p) { return path.resolve(String(p)).replace(/[\\/]+$/, '').toLower
 /** roots: directories (match anything below); files: exact files. */
 function buildAllowlist(paths) {
   return {
-    roots: [paths.runsRoot, paths.arenaResearch, paths.shopResearch, paths.turnsDir, paths.mediaLogs].filter(Boolean).map(norm),
+    roots: [paths.runsRoot, paths.researchRoot, paths.researchFeed, paths.turnsDir, paths.mediaLogs].filter(Boolean).map(norm),
     files: [paths.hubAgents, paths.hubStatus, paths.loopLog, paths.geminiBudget, paths.codexBudget, paths.hubDigest,
       paths.proposals, paths.proposalDecisions, paths.teamLog, paths.fifteenMin, paths.onyxSignal].filter(Boolean).map(norm),
   };

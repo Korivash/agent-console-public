@@ -169,7 +169,7 @@ test('FileTail follows by offset, handles partial lines, truncation and malforme
 });
 
 test('allowlist covers only configured Brain sources', () => {
-  const paths = { ...DEFAULTS.paths, loopLog: 'C:\\data\\loop.log', proposals: 'C:\\data\\proposals.jsonl', turnsDir: 'C:\\data\\turns', hubDigest: 'C:\\integration\\digest.jsonl', hubAgents: 'C:\\integration\\agents.json', shopResearch: 'C:\\data\\research', hubStatus: 'C:\\integration\\status.json' };
+  const paths = { ...DEFAULTS.paths, loopLog: 'C:\\data\\loop.log', proposals: 'C:\\data\\proposals.jsonl', turnsDir: 'C:\\data\\turns', hubDigest: 'C:\\integration\\digest.jsonl', hubAgents: 'C:\\integration\\agents.json', researchFeed: 'C:\\data\\research', hubStatus: 'C:\\integration\\status.json' };
   const allow = buildAllowlist(paths);
   const ok = (p) => isAllowed(p, allow);
   for (const p of ['C:\\data\\loop.log', 'C:\\data\\proposals.jsonl', 'C:\\data\\turns\\providers.jsonl', 'C:\\integration\\digest.jsonl', 'C:\\integration\\agents.json', 'C:\\data\\research\\notes.md']) assert.ok(ok(p), p);

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+- Departments, loop-log keywords and per-agent research folders are now config-driven (`departments`, `loopKeywords`, `researchDirs`) instead of hard-coded; neutral default groups.
+- Research path keys are now `paths.researchRoot` and `paths.researchFeed`.
+- Kill-switch alert and routing view use neutral wording (`sources.instructionsTarget` names the instructions row target).
+- Test fixtures use neutral example agents and departments.
+
 ## 0.4.0 - first public release
 - Multi-agent terminal console for Claude Code, Codex and Gemini CLI agents: one pane per agent, grid layouts, start/stop/restart, save-all.
 - Loopback control endpoint (token, rate limit) so a chat relay can type one sanitised line into an agent pane.

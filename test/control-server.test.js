@@ -10,11 +10,11 @@ async function fixture() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-console-control-'));
   const filePath = path.join(dir, 'control.json');
   const agents = [
-    { name: 'Rosa', group: 'Ops', model: 'sonnet' },
+    { name: 'Wren', group: 'Ops', model: 'sonnet' },
     { name: 'Korivash', group: 'Lead', model: 'opus' },
     { name: 'Idle', group: 'Ops', model: 'haiku' },
   ];
-  const running = new Set(['Rosa', 'Korivash']);
+  const running = new Set(['Wren', 'Korivash']);
   const calls = []; const scheduled = [];
   const ptys = {
     get: (name) => running.has(name) ? { startedAt: '2026-10-03T00:00:00.000Z' } : null,
@@ -40,7 +40,7 @@ test('control server requires the timing-safe token and reports agents', async (
   assert.equal((await f.request('GET', '/agents', { token: 'wrong' })).status, 401);
   const result = await f.request('GET', '/agents');
   assert.equal(result.status, 200);
-  assert.deepEqual(result.json[0], { name: 'Rosa', group: 'Ops', running: true, status: 'working', model: 'effective-sonnet', startedAt: '2026-10-03T00:00:00.000Z', exitCode: null });
+  assert.deepEqual(result.json[0], { name: 'Wren', group: 'Ops', running: true, status: 'working', model: 'effective-sonnet', startedAt: '2026-10-03T00:00:00.000Z', exitCode: null });
   assert.deepEqual(JSON.parse(fs.readFileSync(f.filePath)), f.info);
 });
 
@@ -63,18 +63,18 @@ test('restart rejects unknown agents and protects the lead', async (t) => {
 test('restart-all schedules only running non-lead agents at 3 second intervals', async (t) => {
   const f = await fixture(); t.after(async () => { await f.server.stop(); fs.rmSync(f.dir, { recursive: true, force: true }); });
   const result = await f.request('POST', '/agents/restart-all', { body: {} });
-  assert.deepEqual(result.json, ['Rosa']);
+  assert.deepEqual(result.json, ['Wren']);
   assert.deepEqual(f.scheduled.map((item) => item.delay), [0]);
   f.scheduled[0].fn();
   await new Promise((resolve) => setImmediate(resolve));
-  assert.deepEqual(f.calls, ['Rosa']);
+  assert.deepEqual(f.calls, ['Wren']);
 });
 
 test('save-all uses the authenticated control endpoint and includes running lead terminals', async (t) => {
   const f = await fixture(); t.after(async () => { await f.server.stop(); fs.rmSync(f.dir, { recursive: true, force: true }); });
   assert.equal((await f.request('POST', '/agents/save-all', { token: 'wrong', body: {} })).status, 401);
-  assert.deepEqual((await f.request('POST', '/agents/save-all', { body: {} })).json, ['Rosa', 'Korivash']);
-  assert.deepEqual(f.sent, [['Rosa', require('../src/shared/save-all').SAVE_LINE], ['Korivash', require('../src/shared/save-all').SAVE_LINE]]);
+  assert.deepEqual((await f.request('POST', '/agents/save-all', { body: {} })).json, ['Wren', 'Korivash']);
+  assert.deepEqual(f.sent, [['Wren', require('../src/shared/save-all').SAVE_LINE], ['Korivash', require('../src/shared/save-all').SAVE_LINE]]);
 });
 
 test('rejects a foreign Host header (DNS rebinding)', async (t) => {
@@ -88,15 +88,15 @@ test('rejects a foreign Host header (DNS rebinding)', async (t) => {
 
 test('agents may be a getter so config reloads reach the endpoint; status and exit code are reported', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-console-control-'));
-  let list = [{ name: 'Rosa', group: 'Ops', model: 'sonnet' }];
-  const ptys = { get: (n) => (n === 'Rosa' ? { status: 'waiting', startedAt: 'x', exitCode: null } : { status: 'stopped', startedAt: 'y', exitCode: 1 }), isRunning: (n) => n === 'Rosa', restart: async () => ({ ok: true }) };
+  let list = [{ name: 'Wren', group: 'Ops', model: 'sonnet' }];
+  const ptys = { get: (n) => (n === 'Wren' ? { status: 'waiting', startedAt: 'x', exitCode: null } : { status: 'stopped', startedAt: 'y', exitCode: 1 }), isRunning: (n) => n === 'Wren', restart: async () => ({ ok: true }) };
   const server = createControlServer({ agents: () => list, ptys, filePath: path.join(dir, 'control.json') });
   const info = await server.start();
   t.after(async () => { await server.stop(); fs.rmSync(dir, { recursive: true, force: true }); });
   const get = async () => (await fetch(`http://127.0.0.1:${info.port}/agents`, { headers: { 'x-console-token': server.token } })).json();
-  assert.deepEqual((await get()).map((a) => [a.name, a.status, a.exitCode]), [['Rosa', 'waiting', null]]);
+  assert.deepEqual((await get()).map((a) => [a.name, a.status, a.exitCode]), [['Wren', 'waiting', null]]);
   list = list.concat([{ name: 'Nova', group: 'Ops', model: 'haiku' }]);
-  assert.deepEqual((await get()).map((a) => [a.name, a.status, a.exitCode]), [['Rosa', 'waiting', null], ['Nova', 'stopped', 1]]);
+  assert.deepEqual((await get()).map((a) => [a.name, a.status, a.exitCode]), [['Wren', 'waiting', null], ['Nova', 'stopped', 1]]);
 });
 
 test('send types one sanitised line into a running agent and reports it to the forward hook', async (t) => {

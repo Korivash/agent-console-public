@@ -11,9 +11,8 @@
 
   // Agent chips use themeable CSS variables (chip-1..8 plus semantic ones), so a theme change recolors them.
   const COLORS = {
-    zuke: 'chip-1', thomas: 'chip-2', orion: 'chip-3', sol: 'chip-4', nimbus: 'chip-5', iris: 'chip-6', cipher: 'chip-7',
-    scout: 'chip-8', juno: 'chip-6', onyx: 'chip-1', '15m': 'chip-2', broker: 'ok', settle: 'ok', risk: 'bad',
-    claude: 'accent', codex: 'chip-5', instant: 'warn', loop: 'muted', crew: 'chip-3', arena: 'chip-8',
+    broker: 'ok', settle: 'ok', risk: 'bad', research: 'chip-8',
+    claude: 'accent', codex: 'chip-5', instant: 'warn', loop: 'muted', crew: 'chip-3',
   };
   const varOf = (agent) => {
     const k = String(agent).toLowerCase();
@@ -22,7 +21,7 @@
     return `chip-${h + 1}`;
   };
   const colorOf = (agent) => `var(--${varOf(agent)});--ink:var(--${varOf(agent)}-ink)`;
-  const SRC_LABEL = { loop: 'loop.log', turns: 'turns', providers: 'providers', lead: 'lead notes', proposals: 'proposals', team: 'fills', desk: '15m desk', crew: 'crew', hub: 'hub', digest: 'digest', media: 'media', shop: 'shop' };
+  const SRC_LABEL = { loop: 'loop.log', turns: 'turns', providers: 'providers', lead: 'lead notes', proposals: 'proposals', team: 'fills', desk: '15m desk', crew: 'crew', hub: 'hub', digest: 'digest', media: 'media', research: 'research' };
   const STEP_LABEL = { research: 'RESEARCH', verify: 'VERIFY', propose: 'PROPOSE', decide: 'DECIDE', fill: 'FILL', settle: 'SETTLE' };
   const STEP_ORDER = { research: 0, verify: 1, propose: 2, decide: 3, fill: 4, settle: 5 };
 

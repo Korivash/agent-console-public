@@ -1,7 +1,7 @@
 'use strict';
 // Boss routing view: what the owner asked for and where the lead sent it. Pure mapping over
-// crew task documents (requested_by, assigned_agent, state, updated_at), the trading desk's
-// owner-instructions.json and lines forwarded from the console. No system calls.
+// crew task documents (requested_by, assigned_agent, state, updated_at), an optional
+// owner-instructions.json (standing rules for an automated job) and lines forwarded from the console. No system calls.
 
 const MIN = 60 * 1000;
 const OPEN_STATES = new Set(['QUEUED', 'READY', 'RUNNING', 'VERIFYING', 'BLOCKED', 'PAUSED', 'WAITING', 'STALE']);
@@ -18,7 +18,7 @@ function parseOwnerInstructions(text) {
  * tasks: full crew docs (preferred) or `crew.mjs list` rows (no requested_by/updated_at). With full docs only owner
  * requests are listed; with list rows every open task is listed and flagged `source: 'unknown'`.
  */
-function buildRoutingRows({ tasks = [], instructions = [], forwards = [], idToName = {}, now = Date.now(), limit = 80, includeClosedHours = 48 } = {}) {
+function buildRoutingRows({ tasks = [], instructions = [], forwards = [], idToName = {}, instructionsTarget = 'instructions', now = Date.now(), limit = 80, includeClosedHours = 48 } = {}) {
   const rows = [];
   const full = tasks.some((t) => t && t.requested_by !== undefined);
   for (const t of tasks) {
@@ -36,7 +36,7 @@ function buildRoutingRows({ tasks = [], instructions = [], forwards = [], idToNa
   }
   for (const i of instructions) {
     const age = ageMinOf(i.set_at, now);
-    rows.push({ kind: 'instruction', id: String(i.ticker || 'instruction'), title: `${i.rule || ''}${i.threshold != null ? ` @ ${i.threshold}` : ''}${i.note ? ` - ${i.note}` : ''}`.trim(), state: 'ACTIVE', agentId: 'arena-loop', to: 'arena-loop (trading desk)', source: 'owner', routing: 'owner-instructions.json', ageMin: age, createdMin: age, open: true, sortAt: Date.parse(i.set_at || '') || 0 });
+    rows.push({ kind: 'instruction', id: String(i.ticker || 'instruction'), title: `${i.rule || ''}${i.threshold != null ? ` @ ${i.threshold}` : ''}${i.note ? ` - ${i.note}` : ''}`.trim(), state: 'ACTIVE', agentId: instructionsTarget, to: instructionsTarget, source: 'owner', routing: 'owner-instructions.json', ageMin: age, createdMin: age, open: true, sortAt: Date.parse(i.set_at || '') || 0 });
   }
   for (const f of forwards) {
     const age = ageMinOf(f.at, now);

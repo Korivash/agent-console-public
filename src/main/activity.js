@@ -1,7 +1,7 @@
 'use strict';
 // Read-only activity data for pipeline (non-terminal) agents. The renderer sends only
 // an agent name and optionally a task id; every path is derived here and checked
-// against the allowlist. Nothing in this file runs agents, Codex, Gemini or trades.
+// against the allowlist. Nothing in this file runs agents, Codex or Gemini.
 
 const fs = require('fs');
 const path = require('path');
@@ -13,13 +13,17 @@ const MAX_TAIL = 64 * 1024;
 const TASK_ID_RE = /^T-[A-Za-z0-9-]+$/;
 const SHOW_TTL_MS = 15000;
 
-/** Where each Gemini agent's latest research output lands (all under allowlisted roots). */
-function researchDirs(agent, p) {
-  const n = agent.name.toLowerCase();
-  if (n === 'sable' || n === 'cleo') return [p.shopResearch, path.join(p.shopResearch, 'opportunities')];
-  if (n === 'cipher') return [path.join(p.arenaResearch, 'cipher'), path.join(p.arenaResearch, 'crypto')];
-  if (n === 'iris' || n === 'juno') return [p.arenaResearch];
-  return [];
+/**
+ * Where a Gemini agent's latest research output lands: the `researchDirs` config key,
+ * { "agentname": ["C:/path/a", "C:/path/b"] }. Every folder must sit under an allowlisted root
+ * (paths.researchRoot or paths.researchFeed); anything else is ignored by tail().
+ */
+function researchDirs(agent, map) {
+  if (!map || typeof map !== 'object') return [];
+  const l = agent.name.toLowerCase();
+  const k = Object.keys(map).find((n) => n.toLowerCase() === l);
+  const v = k ? map[k] : null;
+  return Array.isArray(v) ? v.filter((d) => typeof d === 'string' && d) : [];
 }
 
 class ActivityReader {
@@ -123,13 +127,13 @@ class ActivityReader {
     };
     if (chosen) out.show = await this.show(chosen.id);
     if (agent.adapter === 'codex-worktree' && chosen) out.runLogs = this.runFiles(chosen.id);
-    const kw = loopKeywords(agent);
+    const kw = loopKeywords(agent, this.cfg.loopKeywords);
     if (kw) {
       const r = this.tail(p.loopLog);
       out.loop = { file: p.loopLog, keywords: kw, lines: r ? filterLines(r.text, kw, 60) : [], missing: !r };
     }
     if (agent.provider === 'Gemini') {
-      const nm = this.newestMarkdown(researchDirs(agent, p));
+      const nm = this.newestMarkdown(researchDirs(agent, this.cfg.researchDirs));
       if (nm) { const r = this.tail(nm.file); if (r) out.research = { file: nm.file, mtime: nm.mtime, text: r.text }; }
       const b = this.tail(p.geminiBudget, 4096);
       if (b) out.budget = { file: p.geminiBudget, text: b.text };
