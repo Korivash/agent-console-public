@@ -140,8 +140,8 @@ The console only *delivers* the line. Everything the agent then does is governed
 **From source:**
 
 ```bash
-git clone https://github.com/Korivash/agent-console.git
-cd agent-console
+git clone https://github.com/Korivash/agent-console-public.git
+cd agent-console-public
 npm install
 npm start
 ```
