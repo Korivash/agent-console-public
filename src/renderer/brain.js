@@ -128,7 +128,7 @@
     const real = groups.filter((g) => g.steps.some((e) => CHAIN.has(e.conv)));
     real.sort((a, b) => a.last - b.last);
     const shown = real.slice(-60);
-    if (!shown.length) return '<div class="empty-brain">No agent-to-agent chains yet (research packet, Orion verify, Zuke propose, Thomas decide, broker fill, settle).</div>';
+    if (!shown.length) return '<div class="empty-brain">No agent-to-agent chains yet (one agent hands work to the next, and the replies are grouped here).</div>';
     let out = '';
     shown.forEach((g, i) => {
       g.steps.sort((a, b) => (a.t - b.t) || ((STEP_ORDER[a.conv] || 0) - (STEP_ORDER[b.conv] || 0)));

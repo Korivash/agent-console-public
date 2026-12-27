@@ -7,10 +7,7 @@
 </p>
 
 <p align="center">
-  <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-0078d6">
-  <img alt="Electron" src="https://img.shields.io/badge/built%20with-Electron-47848f">
-  <img alt="License" src="https://img.shields.io/badge/license-MIT-72c09a">
-  <img alt="Telemetry" src="https://img.shields.io/badge/telemetry-none-d97757">
+  <a href="#quick-start">Quick start</a> · <a href="#talking-to-your-team-from-your-phone">Talk to them from your phone</a> · <a href="#security-and-privacy">Security</a> · <a href="LICENSE">MIT license</a>
 </p>
 
 ---
@@ -39,6 +36,8 @@
 
 ## Why this exists
 
+It starts with one agent. Then a second one, because the first is busy. A week later you have nine terminal windows, one of them has been politely waiting for a `y/n` since lunch, and you do not know which.
+
 One AI assistant in one chat window makes *you* the loop: you paste, it answers, you paste the error back. A small team of agents (a lead that plans and reviews, builders that write code, a reviewer, a researcher) can work through a whole task while you are away. The hard part is everything around the agents:
 
 - 6 to 12 command-line agents means 6 to 12 terminal windows that get lost behind each other.
@@ -65,8 +64,8 @@ Agent Console is the one window we built for that. It runs every agent in an emb
 | **Save all** | One click (or one API call) types a "save your state" line into every running agent before you restart the machine. |
 | **Pipeline Guardian** | Read-only health checks for logs, pm2 apps, HTTP health endpoints, Windows scheduled tasks and a task board. No language model involved. |
 | **Wake nudges** | Spots an agent that has an open task but has printed nothing for 20 minutes and, if you opt in, types a wake-up message into it. |
-| **Phone relay** | A loopback-only, token-protected control endpoint lets a chat bot type one sanitised line into an agent's terminal. |
-| **Themes** | Customise interface and terminal colours; export and import themes as JSON. |
+| **Phone relay** | A loopback-only, token-protected control endpoint lets a chat bot type one sanitized line into an agent's terminal. |
+| **Themes** | Customize interface and terminal colors; export and import themes as JSON. |
 | **Private by design** | Runs locally. No telemetry, no hosted service, no uploads. |
 
 ## How it works
@@ -131,13 +130,11 @@ The console only *delivers* the line. Everything the agent then does is governed
   - [Claude Code](https://docs.anthropic.com/en/docs/claude-code): `claude`
   - [Codex CLI](https://github.com/openai/codex): `codex`
   - Gemini CLI: `gemini` (or `agy`)
-- To build from source: Node.js 20+ and npm
+- [Node.js](https://nodejs.org/) 22 or newer, with npm
 
 ### Install
 
-**From a release:** download the installer or the portable ZIP, run it, and open Agent Console.
-
-**From source:**
+There is no ready-made installer yet. You run it from source, or build an installer yourself with `npm run dist`.
 
 ```bash
 git clone https://github.com/Korivash/agent-console-public.git
@@ -149,7 +146,7 @@ npm start
 ### First launch
 
 1. The setup screen detects which provider CLIs are installed.
-2. Add an agent: name, project folder, provider, model and colour.
+2. Add an agent: name, project folder, provider, model and color.
 3. Press **Start**. The agent's CLI opens in its own terminal pane.
 4. Add more agents under **Settings > Manage agents**, then pick a grid layout (View 1 / 2 / 4 / 6 / 9).
 
@@ -179,7 +176,7 @@ Your settings live in `%APPDATA%/agent-console/config.json`. [`config/example.js
 | `provider` | no | `Claude Code` (default), `Codex` or `Gemini`. |
 | `model` | no | Model id passed as `--model <id>` unless you set `args`. |
 | `cwd` | no | Folder the agent runs in. Defaults to `<agentsRoot>/<name>` when `agentsRoot` is set. |
-| `color` | no | Accent colour for the sidebar and pane header. |
+| `color` | no | Accent color for the sidebar and pane header. |
 | `group` | no | Sidebar group (for example `Lead`, `Build`, `Research`). |
 | `exe` | no | Command name or full path, to override the provider's default executable. |
 | `args` | no | Full argument list; replaces the generated `--model` arguments. |
@@ -210,7 +207,7 @@ The top bar switches between **Terminals**, **Guardian**, **Routing** and (optio
 
 - **View 1 / 2 / 4 / 6 / 9** lays agents out as one pane, two side by side, 2x2, 3x2 or 3x3.
 - Every pane has an agent picker. Drag a pane header onto another pane to swap them, or drag an agent from the sidebar into a pane.
-- **Focus** (pane button, top bar or `Ctrl+Shift+F`) maximises the selected pane; the same button returns to the grid.
+- **Focus** (pane button, top bar or `Ctrl+Shift+F`) maximizes the selected pane; the same button returns to the grid.
 - Changing the layout never starts or stops a terminal: existing terminals are moved between panes and re-fitted.
 
 ## Agent status
@@ -234,7 +231,7 @@ Agents that need a human are listed in a strip under the top bar; click one to j
   <br><sub><i>Illustration of the Guardian view (not a screenshot).</i></sub>
 </p>
 
-The Guardian tab watches everything around your agents that must keep running, using **read-only probes and no language model**. Each component in [`config/guardian.json`](config/guardian.json) gets a colour (green, yellow, red, grey = unknown) and the age of its last heartbeat. Add a component by adding an entry; no code change is needed.
+The Guardian tab watches everything around your agents that must keep running, using **read-only probes and no language model**. Each component in [`config/guardian.json`](config/guardian.json) gets a color (green, yellow, red, grey = unknown) and the age of its last heartbeat. Add a component by adding an entry; no code change is needed.
 
 ### Component types
 
@@ -294,7 +291,7 @@ $c = Get-Content "$env:APPDATA\agent-console\control.json" | ConvertFrom-Json
 $h = @{ "x-console-token" = $c.token }
 Invoke-RestMethod "http://127.0.0.1:$($c.port)/agents" -Headers $h
 Invoke-RestMethod "http://127.0.0.1:$($c.port)/agents/Lead/send" -Method Post -Headers $h `
-  -ContentType "application/json" -Body '{"text":"Summarise what you did in the last hour","from":"phone"}'
+  -ContentType "application/json" -Body '{"text":"Summarize what you did in the last hour","from":"phone"}'
 ```
 
 ### Example (Node.js)

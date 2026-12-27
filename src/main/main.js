@@ -430,9 +430,9 @@ app.whenReady().then(() => {
   }
   // Boot: every agent comes online (Lead only when ticked in Settings - a second lead session clashes with the main one).
   // Wait for the UI so the first agent's output (and its startup prompt) is not lost.
-  // Short stagger only (owner 2026-10-03: all agents start when the console opens; a CPU spike is fine, it settles).
+  // Short stagger only.
   win.webContents.once('did-finish-load', () => {
-    if (SHOT) return; // screenshots never start real agents (a fresh profile auto-started Zuke/Thomas during a review)
+    if (SHOT) return; // screenshots never start real agents
     // did-finish-load fires again on a renderer reload: the control server must only start once.
     if (!SMOKE && !TEST_MODE && !controlServer) { // never in screenshot/test runs: they would overwrite + then delete the live console's control file
       if (cfg.plugins.controlEndpoint) controlServer = createControlServer({ agents: () => cfg.agents, ptys, effectiveAgent, filePath: cfg.control.controlFile || cfg.control.filePath || cfg.controlFile || path.join(app.getPath('appData'), 'agent-console', 'control.json'),
